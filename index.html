@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Zotero öffnen …</title>
+<style>
+	body { font-family: -apple-system, system-ui, sans-serif; max-width: 32em; margin: 3em auto; padding: 0 1em; color: #222; line-height: 1.5; }
+	a.btn { display: block; margin: .6em 0; padding: .8em 1em; border-radius: 8px; background: #cc2936; color: #fff; text-decoration: none; text-align: center; }
+	a.btn.alt { background: #eee; color: #222; }
+	.hint { color: #666; font-size: .9em; }
+</style>
+</head>
+<body>
+<p id="status">Zotero wird geöffnet …</p>
+<div id="buttons" hidden>
+	<a class="btn" id="zotero">In der Zotero-App öffnen</a>
+	<a class="btn alt" id="local">Am PC öffnen (Zotero muss laufen)</a>
+	<p class="hint">Falls nichts passiert: einen der Knöpfe antippen. Dieser Tab kann danach geschlossen werden.</p>
+</div>
+<script>
+// Alle Angaben stehen hinter dem # und werden daher nie an den Server geschickt.
+(function () {
+	var p = new URLSearchParams(location.hash.slice(1));
+	var key = p.get("key") || "";
+	var lib = p.get("lib") || "u";
+	var page = parseInt(p.get("page"), 10);
+	var ann = p.get("annotation") || "";
+	var port = parseInt(p.get("port"), 10) || 23119;
+	var status = document.getElementById("status");
+
+	var KEY = /^[A-Z0-9]{8}$/;
+	if (!KEY.test(key) || !(lib === "u" || /^\d+$/.test(lib)) || (ann && !KEY.test(ann))) {
+		status.textContent = "Ungültiger Link.";
+		return;
+	}
+
+	var query = (page > 0 ? "page=" + page : "") + (ann ? (page > 0 ? "&" : "") + "annotation=" + ann : "");
+	var prefix = lib === "u" ? "library" : "groups/" + lib;
+	var zoteroURL = "zotero://open-pdf/" + prefix + "/items/" + key + (query ? "?" + query : "");
+	var localURL = "http://localhost:" + port + "/markierungen/open?lib=" + lib + "&key=" + key + (query ? "&" + query : "");
+
+	document.getElementById("zotero").href = zoteroURL;
+	document.getElementById("local").href = localURL;
+
+	// iPad meldet sich teils als Mac – daher zusätzlich auf Touch prüfen
+	var ua = navigator.userAgent;
+	var mobile = /iPad|iPhone|iPod|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+
+	location.href = mobile ? zoteroURL : localURL;
+	setTimeout(function () {
+		status.textContent = mobile ? "Zotero-App sollte sich öffnen." : "Zotero sollte sich öffnen.";
+		document.getElementById("buttons").hidden = false;
+	}, 1200);
+})();
+</script>
+</body>
+</html>
